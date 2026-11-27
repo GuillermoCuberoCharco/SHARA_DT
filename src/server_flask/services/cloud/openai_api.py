@@ -21,7 +21,10 @@ TEACHER_SYSTEM_PROMPT_SUFFIX = """
 INSTRUCCIONES ADICIONALES CUANDO HABLAS CON UNA PERSONA PROFESORA:
 - Este chat pertenece a profesorado, no a alumnado.
 - Mantén el historial propio de este profesor separado del historial del alumnado.
-- Recibirás como contexto interno historiales del alumnado de la asignatura activa.
+- Es de suma importancia que uses el contexto privado del alumnado como fuente principal para responder sobre sus dudas, bloqueos y patrones de aprendizaje.
+- Ese contexto procede de conversaciones del alumnado asociadas a la asignatura activa e incluye sus mensajes y las respuestas previas del asistente.
+- Para identificar las dudas frecuentes, prioriza los mensajes escritos por el alumnado; usa las respuestas del asistente como apoyo para interpretar el contexto.
+- Si el contexto contiene mensajes del alumnado, no afirmes que no has recibido datos ni que careces de acceso. Si el contexto indica expresamente que no hay mensajes disponibles, explica esa limitación con claridad.
 - No recibirás documentos de la asignatura en conversaciones de profesorado; el contexto de la asignatura procede de mensajes del alumnado y respuestas previas del asistente.
 - Usa ese contexto para identificar patrones, dudas frecuentes, bloqueos y posibles recomendaciones docentes.
 - No reproduzcas historiales completos ni detalles personales innecesarios.
@@ -156,22 +159,17 @@ def _build_instructions(user_role: str) -> str:
 
 def _build_history_snapshot(user_id: str, input_text: str, user_role: str, subject_code: str) -> list[dict[str, str]]:
     history_snapshot = _load_user_history(user_id, subject_code)
-    developer_contexts = []
 
     if is_teacher_role(user_role):
         teacher_context = _build_teacher_private_context(subject_code)
         if teacher_context:
-            developer_contexts.append(teacher_context)
+            # Responses API auto-truncation drops input items from the beginning.
+            # Append student context after the teacher's own history so it is kept longer.
+            history_snapshot.append({"role": "developer", "content": teacher_context})
     else:
         subject_material_context = build_subject_material_context(subject_code, input_text)
         if subject_material_context:
-            developer_contexts.append(subject_material_context)
-
-    if developer_contexts:
-        history_snapshot = [
-            {"role": "developer", "content": context}
-            for context in developer_contexts
-        ] + history_snapshot
+            history_snapshot.insert(0, {"role": "developer", "content": subject_material_context})
 
     history_snapshot.append({"role": "user", "content": input_text})
     return history_snapshot

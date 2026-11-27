@@ -95,7 +95,7 @@ Usuario autenticado escribe texto o envia audio
 5. `state_machine.py` marca al usuario como `processing_query`.
 6. `openai_api.py` carga desde Postgres el historial propio del usuario para la asignatura activa.
 7. Si el usuario autenticado es `student`, el backend puede añadir los materiales relevantes de la asignatura como contexto.
-8. Si el usuario autenticado es `teacher`, el backend añade como contexto interno los mensajes del alumnado y las respuestas del asistente de esa misma asignatura; no añade documentos docentes.
+8. Si el usuario autenticado es `teacher`, el backend añade al final del historial propio los mensajes del alumnado y las respuestas del asistente de esa misma asignatura; no añade documentos docentes. Así, la truncación automática descarta antes el historial propio más antiguo.
 9. El contexto docente solo se usa en el prompt interno: la UI del profesor no muestra los chats crudos del alumnado.
 10. La respuesta textual vuelve inmediatamente como `robot_message` con `text` y `state`.
 11. Si el altavoz esta activado, Google TTS genera un MP3 en segundo plano y el backend lo envia despues como `robot_audio`; si esta desactivado, Google TTS no se invoca.

@@ -22,6 +22,7 @@ INSTRUCCIONES ADICIONALES CUANDO HABLAS CON UNA PERSONA PROFESORA:
 - Este chat pertenece a profesorado, no a alumnado.
 - Mantén el historial propio de este profesor separado del historial del alumnado.
 - Recibirás como contexto interno historiales del alumnado de la asignatura activa.
+- No recibirás documentos de la asignatura en conversaciones de profesorado; el contexto de la asignatura procede de mensajes del alumnado y respuestas previas del asistente.
 - Usa ese contexto para identificar patrones, dudas frecuentes, bloqueos y posibles recomendaciones docentes.
 - No reproduzcas historiales completos ni detalles personales innecesarios.
 - No inventes información que no esté en esos historiales.
@@ -157,14 +158,14 @@ def _build_history_snapshot(user_id: str, input_text: str, user_role: str, subje
     history_snapshot = _load_user_history(user_id, subject_code)
     developer_contexts = []
 
-    subject_material_context = build_subject_material_context(subject_code, input_text)
-    if subject_material_context:
-        developer_contexts.append(subject_material_context)
-
     if is_teacher_role(user_role):
         teacher_context = _build_teacher_private_context(subject_code)
         if teacher_context:
             developer_contexts.append(teacher_context)
+    else:
+        subject_material_context = build_subject_material_context(subject_code, input_text)
+        if subject_material_context:
+            developer_contexts.append(subject_material_context)
 
     if developer_contexts:
         history_snapshot = [

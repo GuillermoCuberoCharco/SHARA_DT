@@ -11,7 +11,7 @@ La rama `PI-ChatShara` implementa actualmente:
 - Conexion Socket.IO autenticada en el namespace `/message`.
 - Persistencia de usuarios, asignaturas y conversaciones en Postgres a traves de `DATABASE_URL`.
 - Recuperacion automatica del historial de chat de la asignatura activa al reconectar.
-- Contexto privado para profesorado con acceso a los historiales completos del alumnado de su asignatura activa, sin exponer esos chats en la UI.
+- Contexto privado para profesorado con los mensajes del alumnado y las respuestas del asistente de su asignatura activa, sin añadir documentos docentes ni exponer esos chats en la UI.
 - Interfaz web de chat con estado de conexion, espera, grabacion de audio y reproduccion opcional de voz.
 - Gestion de asignaturas desde la propia interfaz: el alumnado solo puede vincular asignaturas existentes y el profesorado puede crear asignaturas con limite opcional de alumnos.
 - Gestion de materiales docentes por asignatura, limitada a PDF (`.pdf`) y PowerPoint moderno (`.pptx`) de hasta 15 MB por archivo.
@@ -93,14 +93,15 @@ Usuario autenticado escribe texto o envia audio
 3. El backend valida el socket con el JWT y resuelve `user_id`, `role` y `subject_code`.
 4. Si el mensaje es de audio, `google_api.py` lo transcribe con Google Cloud STT y el frontend recibe `transcription_result` para pintar lo que se ha entendido.
 5. `state_machine.py` marca al usuario como `processing_query`.
-6. `openai_api.py` carga desde Postgres el historial del usuario para la asignatura activa y envia ese contexto mas el nuevo mensaje a OpenAI.
-7. Si el usuario autenticado es `teacher`, el backend anade como contexto interno los historiales completos del alumnado de esa misma asignatura para que el modelo pueda analizarlos.
-8. Ese contexto docente solo se usa en el prompt interno: la UI del profesor no muestra los chats crudos del alumnado.
-9. La respuesta textual vuelve inmediatamente como `robot_message` con `text` y `state`.
-10. Si el altavoz esta activado, Google TTS genera un MP3 en segundo plano y el backend lo envia despues como `robot_audio`; si esta desactivado, Google TTS no se invoca.
-11. El backend persiste en Postgres el mensaje del usuario y la respuesta del asistente asociados a `user_id` y `subject_code`.
-12. El frontend actualiza el chat, la expresion visual del robot y reproduce el audio si el TTS esta habilitado.
-13. El backend emite `state_update` con `idle`.
+6. `openai_api.py` carga desde Postgres el historial propio del usuario para la asignatura activa.
+7. Si el usuario autenticado es `student`, el backend puede añadir los materiales relevantes de la asignatura como contexto.
+8. Si el usuario autenticado es `teacher`, el backend añade como contexto interno los mensajes del alumnado y las respuestas del asistente de esa misma asignatura; no añade documentos docentes.
+9. El contexto docente solo se usa en el prompt interno: la UI del profesor no muestra los chats crudos del alumnado.
+10. La respuesta textual vuelve inmediatamente como `robot_message` con `text` y `state`.
+11. Si el altavoz esta activado, Google TTS genera un MP3 en segundo plano y el backend lo envia despues como `robot_audio`; si esta desactivado, Google TTS no se invoca.
+12. El backend persiste en Postgres el mensaje del usuario y la respuesta del asistente asociados a `user_id` y `subject_code`.
+13. El frontend actualiza el chat, la expresion visual del robot y reproduce el audio si el TTS esta habilitado.
+14. El backend emite `state_update` con `idle`.
 
 ## Persistencia y estado
 
